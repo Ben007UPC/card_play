@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>父子卡牌 · 闪光+普通</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: #1a2634;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(255,255,255,0.06);
+            border-radius: 40px;
+            padding: 30px 25px 35px;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,215,0,0.12);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+        }
+        h1 {
+            text-align: center;
+            color: #f0e6b0;
+            font-weight: 600;
+            font-size: 2rem;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 8px rgba(255,200,50,0.2);
+            margin-bottom: 6px;
+        }
+        .sub {
+            text-align: center;
+            color: #8a9aac;
+            font-size: 0.9rem;
+            margin-bottom: 28px;
+        }
+        .sub .highlight {
+            color: #ffd966;
+            font-weight: 600;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 24px;
+            padding: 12px 16px;
+            border-left: 6px solid #4fc3f7;
+        }
+        .row.son {
+            border-left-color: #ff8a65;
+        }
+
+        .label {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #fff;
+            min-width: 70px;
+            text-align: center;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+        .row.dad .label {
+            color: #4fc3f7;
+        }
+        .row.son .label {
+            color: #ff8a65;
+        }
+
+        .card-group {
+            display: flex;
+            flex: 1;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .card-group img {
+            width: calc(33.33% - 10px);
+            min-width: 100px;
+            max-width: 200px;
+            border-radius: 18px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+            background: #2a3a48;
+            border: 2px solid rgba(255,255,255,0.08);
+            transition: transform 0.2s;
+            aspect-ratio: 3/4;
+            object-fit: cover;
+            flex: 1 1 auto;
+        }
+        .card-group img:hover {
+            transform: scale(1.04);
+        }
+        /* 闪光卡加个金色边框（可选） */
+        .card-group img.shiny {
+            border-color: #ffd700;
+            box-shadow: 0 0 20px rgba(255,215,0,0.3);
+        }
+
+        .actions {
+            text-align: center;
+            margin-top: 10px;
+        }
+        .btn {
+            background: linear-gradient(145deg, #f5b042, #e0902a);
+            border: none;
+            padding: 14px 50px;
+            border-radius: 60px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #1f2a33;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 8px 20px rgba(230,160,50,0.25);
+            border: 1px solid rgba(255,215,0,0.3);
+        }
+        .btn:hover {
+            transform: scale(1.04);
+            background: #fcc55a;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .info {
+            text-align: center;
+            color: #6f8296;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+        .info span {
+            color: #f0e6b0;
+            font-weight: 700;
+        }
+
+        @media (max-width: 700px) {
+            .row {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+                padding: 14px;
+            }
+            .label {
+                min-width: unset;
+                text-align: center;
+                font-size: 1.4rem;
+            }
+            .card-group img {
+                width: calc(33.33% - 8px);
+                min-width: 80px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⚔️ 亲子卡牌台</h1>
+    <div class="sub">
+        <span class="highlight">✨ 闪光卡</span>（编号1~4）每人必得1张 · 
+        <span class="highlight">🟫 普通卡</span>（编号5~21）每人2张
+    </div>
+
+    <!-- 爸爸行 -->
+    <div class="row dad">
+        <div class="label">👨 爸爸</div>
+        <div class="card-group" id="dadCards"></div>
+    </div>
+
+    <!-- 儿子行 -->
+    <div class="row son">
+        <div class="label">👦 儿子</div>
+        <div class="card-group" id="sonCards"></div>
+    </div>
+
+    <div class="actions">
+        <button class="btn" id="drawBtn">🔄 重新发牌</button>
+    </div>
+    <div class="info">
+        牌堆剩余 <span id="remainCount">21</span> 张 · 每次抽取 6 张
+    </div>
+</div>
+
+<script>
+    // ---------- 配置区 ----------
+    const TOTAL = 21;
+    const IMG_PATH = 'cards/';
+    const IMG_EXT = '.jpg';        // 如果图片是 .png 请修改
+
+    // 闪光卡编号（1~4）→ 索引 0~3
+    const SHINY_INDICES = [0, 1, 2, 3];
+    // 普通卡编号（5~21）→ 索引 4~20
+    const NORMAL_INDICES = Array.from({ length: 17 }, (_, i) => i + 4);
+
+    // 如果不想重命名，可以手动指定文件名数组（取消注释并填写）
+    // const FILE_NAMES = ['a.jpg', 'b.jpg', ...]; // 长度必须为21
+    // -----------------------------
+
+    const dadEl = document.getElementById('dadCards');
+    const sonEl = document.getElementById('sonCards');
+    const remainSpan = document.getElementById('remainCount');
+
+    // 洗牌函数（Fisher–Yates）
+    function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    // 从数组中随机抽取 n 个不重复的元素
+    function pickRandom(arr, n) {
+        const shuffled = shuffle(arr);
+        return shuffled.slice(0, n);
+    }
+
+    // 构建图片URL（索引从0开始）
+    function getImageUrl(index) {
+        // 如果使用 FILE_NAMES，则用 return IMG_PATH + FILE_NAMES[index];
+        return IMG_PATH + (index + 1) + IMG_EXT;
+    }
+
+    // 渲染一组图片，并标记闪光卡（添加 shiny 类）
+    function renderImages(container, indices) {
+        const shinySet = new Set(SHINY_INDICES);
+        container.innerHTML = indices.map(i => {
+            const shinyClass = shinySet.has(i) ? 'shiny' : '';
+            return `<img src="${getImageUrl(i)}" alt="卡牌${i+1}" class="${shinyClass}" loading="lazy">`;
+        }).join('');
+    }
+
+    // 核心抽牌逻辑：每人1闪+2普
+    function drawCards() {
+        // 1. 从闪光卡中随机抽2张（不重复）
+        const shinyPicked = pickRandom(SHINY_INDICES, 2);
+        // 2. 从普通卡中随机抽4张（不重复）
+        const normalPicked = pickRandom(NORMAL_INDICES, 4);
+
+        // 3. 分配：将闪光卡随机排列，普通卡随机排列
+        const shuffledShiny = shuffle(shinyPicked);  // 第一个给爸爸，第二个给儿子
+        const shuffledNormal = shuffle(normalPicked); // 前两个给爸爸，后两个给儿子
+
+        const dadIndices = [shuffledShiny[0], shuffledNormal[0], shuffledNormal[1]];
+        const sonIndices = [shuffledShiny[1], shuffledNormal[2], shuffledNormal[3]];
+
+        // 4. 渲染
+        renderImages(dadEl, dadIndices);
+        renderImages(sonEl, sonIndices);
+
+        // 更新剩余数量（显示总数，不变化，但可以保留）
+        remainSpan.textContent = TOTAL;
+    }
+
+    // 绑定按钮
+    document.getElementById('drawBtn').addEventListener('click', drawCards);
+
+    // 页面加载自动抽一次
+    window.addEventListener('load', drawCards);
+</script>
+
+</body>
+</html>
